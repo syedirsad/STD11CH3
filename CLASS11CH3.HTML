@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physics Quiz: Motion in a Plane</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron for tech feel and Inter for readability -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- MathJax for rendering mathematical equations -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        /* Custom styles for the quiz */
+        :root {
+            --dark-blue: #0a192f;
+            --navy: #112240;
+            --light-navy: #233554;
+            --lightest-navy: #303C55;
+            --accent: #64ffda;
+            --accent-tint: rgba(100, 255, 218, 0.1);
+            --text-primary: #e6f1ff;
+            --text-secondary: #a8b2d1;
+            --text-tertiary: #8892b0;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--dark-blue);
+            color: var(--text-primary);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(17, 34, 64, 0.5) 0%, transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(17, 34, 64, 0.5) 0%, transparent 25%);
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                linear-gradient(45deg, var(--dark-blue) 0%, transparent 70%),
+                linear-gradient(135deg, var(--navy) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        /* Motion path animation elements */
+        .motion-path {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .trajectory {
+            position: absolute;
+            border: 1px dashed rgba(100, 255, 218, 0.2);
+            border-radius: 50%;
+        }
+        
+        .vector {
+            position: absolute;
+            background: linear-gradient(to right, transparent, var(--accent));
+            height: 2px;
+            transform-origin: 0 50%;
+        }
+        
+        .particle {
+            position: absolute;
+            background-color: var(--accent);
+            border-radius: 50%;
+            opacity: 0.7;
+        }
+        
+        .quiz-container {
+            background: linear-gradient(145deg, rgba(17, 34, 64, 0.95), rgba(11, 22, 45, 0.95));
+            border: 1px solid rgba(100, 255, 218, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3), 
+                        0 0 20px rgba(100, 255, 218, 0.1);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .quiz-container::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(to right, var(--accent), transparent);
+        }
+        
+        h1, h2, h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 600;
+        }
+        
+        .quiz-option {
+            background: rgba(35, 53, 84, 0.5);
+            border: 1px solid rgba(100, 255, 218, 0.2);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .quiz-option::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(100, 255, 218, 0.1), transparent);
+            transition: all 0.5s ease;
+        }
+        
+        .quiz-option:hover {
+            background: rgba(35, 53, 84, 0.8);
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .quiz-option:hover::before {
+            left: 100%;
+        }
+        
+        .quiz-option.correct {
+            background-color: rgba(0, 200, 83, 0.2) !important;
+            color: #00C853 !important;
+            border-color: #00C853 !important;
+        }
+        
+        .quiz-option.incorrect {
+            background-color: rgba(255, 64, 129, 0.2) !important;
+            color: #FF4081 !important;
+            border-color: #FF4081 !important;
+        }
+        
+        .quiz-option:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+        
+        /* Toggle Switch Styles */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: var(--accent);
+        }
+        
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: var(--accent);
+        }
+        
+        .toggle-label {
+            background-color: var(--lightest-navy);
+            border: 1px solid rgba(100, 255, 218, 0.3);
+        }
+        
+        /* Button styles */
+        .nav-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-btn::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: all 0.5s ease;
+        }
+        
+        .nav-btn:hover::before {
+            left: 100%;
+        }
+        
+        #prev-btn {
+            background: var(--light-navy);
+            color: var(--text-primary);
+        }
+        
+        #prev-btn:hover:not(:disabled) {
+            background: var(--lightest-navy);
+            box-shadow: 0 0 10px rgba(100, 255, 218, 0.5);
+        }
+        
+        #next-btn, #restart-btn {
+            background: linear-gradient(45deg, var(--accent), #4db5ff);
+            color: var(--dark-blue);
+            font-weight: 600;
+        }
+        
+        #next-btn:hover, #restart-btn:hover {
+            box-shadow: 0 0 15px rgba(100, 255, 218, 0.7);
+            transform: translateY(-2px);
+        }
+        
+        /* Score counter */
+        #score-counter {
+            background: var(--accent-tint);
+            color: var(--accent);
+            border: 1px solid rgba(100, 255, 218, 0.3);
+        }
+        
+        /* Results screen */
+        #results-container {
+            background: linear-gradient(145deg, rgba(17, 34, 64, 0.95), rgba(11, 22, 45, 0.95));
+            border: 1px solid rgba(100, 255, 218, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3), 
+                        0 0 30px rgba(100, 255, 218, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        #final-score {
+            color: var(--accent);
+            text-shadow: 0 0 10px rgba(100, 255, 218, 0.5);
+        }
+        
+        mjx-container {
+            transition: all 0.3s ease;
+        }
+        
+        mjx-container:hover {
+            color: var(--accent) !important;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0) translateX(0); }
+            25% { transform: translateY(-20px) translateX(10px); }
+            50% { transform: translateY(-10px) translateX(20px); }
+            75% { transform: translateY(10px) translateX(10px); }
+            100% { transform: translateY(0) translateX(0); }
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.3; }
+            50% { opacity: 0.7; }
+            100% { opacity: 0.3; }
+        }
+        
+        .trajectory {
+            animation: pulse 15s ease-in-out infinite alternate;
+        }
+
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <!-- Motion path background elements -->
+    <div class="motion-path">
+        <div class="trajectory" style="width: 300px; height: 300px; top: 10%; left: 5%;"></div>
+        <div class="trajectory" style="width: 200px; height: 200px; top: 70%; left: 80%;"></div>
+        <div class="vector" style="width: 150px; top: 30%; left: 20%; transform: rotate(30deg);"></div>
+        <div class="vector" style="width: 120px; top: 60%; left: 70%; transform: rotate(210deg);"></div>
+        <div class="particle" style="width: 6px; height: 6px; top: 20%; left: 15%;"></div>
+        <div class="particle" style="width: 4px; height: 4px; top: 75%; left: 25%;"></div>
+        <div class="particle" style="width: 5px; height: 5px; top: 40%; left: 85%;"></div>
+    </div>
+
+    <!-- Main Quiz Container -->
+    <div id="quiz-container" class="quiz-container w-full max-w-2xl rounded-xl p-6 md:p-8 transition-all duration-300">
+        
+        <!-- Quiz Header -->
+        <div class="mb-6 border-b border-gray-700 pb-4">
+            <div class="flex justify-between items-center">
+                <h1 id="quiz-title" class="text-2xl md:text-3xl font-bold text-center bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-400">Physics Quiz</h1>
+                <!-- Language Toggle Switch -->
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm font-medium text-cyan-300">GU</span>
+                    <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                        <input type="checkbox" name="toggle" id="language-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                        <label for="language-toggle" class="toggle-label block overflow-hidden h-6 rounded-full cursor-pointer"></label>
+                    </div>
+                    <span class="text-sm font-medium text-cyan-300">EN</span>
+                </div>
+            </div>
+            <div class="flex justify-between items-center mt-4 text-sm">
+                <span id="question-counter" class="font-semibold text-cyan-200">Question 1 / 70</span>
+                <span id="score-counter" class="font-semibold px-3 py-1 rounded-full">Score: 0</span>
+            </div>
+        </div>
+
+        <!-- Question and Options -->
+        <div id="quiz-body">
+            <p id="question-text" class="text-lg mb-6 min-h-[6rem] text-cyan-50"></p>
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Options will be dynamically inserted here -->
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="mt-8 flex justify-between items-center">
+            <button id="prev-btn" class="nav-btn font-semibold py-2 px-6 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
+            <button id="next-btn" class="nav-btn font-semibold py-2 px-6 rounded-lg">Next</button>
+        </div>
+    </div>
+
+    <!-- Results Screen (Initially Hidden) -->
+    <div id="results-container" class="hidden w-full max-w-2xl rounded-xl p-8 text-center">
+        <h2 id="results-title" class="text-3xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-400">Quiz Complete!</h2>
+        <p id="results-subtitle" class="text-xl mb-2 text-cyan-200">Your Final Score:</p>
+        <p id="final-score" class="text-5xl font-bold mb-8"></p>
+        <button id="restart-btn" class="nav-btn font-bold py-3 px-8 rounded-lg">Restart Quiz</button>
+    </div>
+
+    <script>
+        // --- UI TEXT FOR LANGUAGES ---
+        const uiText = {
+            gu: {
+                quizTitle: "ભૌતિકશાસ્ત્ર કસોટી: સમતલમાં ગતિ",
+                question: "પ્રશ્ન",
+                score: "સ્કોર",
+                prev: "પહેલાંનું",
+                next: "આગળ",
+                submit: "સબમિટ",
+                resultsTitle: "કસોટી પૂર્ણ!",
+                resultsSubtitle: "તમારો અંતિમ સ્કોર:",
+                restart: "ફરીથી શરૂ કરો"
+            },
+            en: {
+                quizTitle: "Physics Quiz: Motion in a Plane",
+                question: "Question",
+                score: "Score",
+                prev: "Previous",
+                next: "Next",
+                submit: "Submit",
+                resultsTitle: "Quiz Complete!",
+                resultsSubtitle: "Your Final Score:",
+                restart: "Restart Quiz"
+            }
+        };
+
+        // --- GUJARATI QUIZ DATA ---
+        const quizDataGu = [
+            {"question_number": 1, "question": "400 મીટરની મહત્તમ સમક્ષિતીજ અવધી પ્રાપ્ત કરવાની શક્યતા સાથે એક પદાર્થને અવકાશમાં ફૅકવામાં આવે છે. જો પ્રક્ષેપણના બિંદુને ઉગમબિંદુ તરીકે લઈએ, તો ક્યા યામ બિંદુ પર પદાર્થનો વેગ ન્યુનતમ હશે?", "options": {"A": "(400,100)", "B": "(200, 100)", "C": "(400, 200)", "D": "(200, 200)"}, "answer": "B"},
+            {"question_number": 2, "question": "એક પદાર્થને સમક્ષિતિજ સાથે \\(\\theta\\) ના ખૂણે V વેગ સાથે પ્રક્ષિપ્ત કરવામાં આવે છે. જ્યારે પ્રક્ષિપ્ત પદાર્થ તેની મહત્તમ ઊંચાઈ કરતા અડધી જેટલી ઊંચાઈ પર હોય તો પ્રક્ષિપ્ત પદાર્થના વેગનો શિરોલંબ દિશાનો ઘટક શું હશે ?", "options": {"A": "\\(v \\sin \\theta \\times 3\\)", "B": "\\(\\frac{v \\sin \\theta}{3}\\)", "C": "\\(\\frac{v \\sin \\theta}{\\sqrt{2}}\\)", "D": "\\(\\frac{v \\sin \\theta}{\\sqrt{3}}\\)"}, "answer": "C"},
+            {"question_number": 3, "question": "એક ગાડી 400 m ત્રિજ્યા ધરાવતા વર્તુળાકાર પથ પર 40 m/s ની ઝડપે ગતિ કરે છે. તેની ઝડપ \\(3~m/s^2\\) ના દરથી વધી રહી છે. તો ગાડીનો પ્રવેગ \\(m/s^2\\) થાય.", "options": {"A": "4", "B": "7", "C": "5", "D": "3"}, "answer": "C"},
+            {"question_number": 4, "question": "બે કણ A અને B æ-અક્ષની સાપેક્ષે અનુક્રમે 20 m/s અને \\(30\\sqrt{2}\\) m/s ના વેગથી ગતિ કરવાનું શરૂ કરે છે અને ઉગમબિંદુ æ-અક્ષ સાથે 45° ના ખૂણે æy સમતલમાં ગતિ કરે છે. A નો B ની સાપેક્ષે વેગ m/s હશે.", "options": {"A": "\\((10\\hat{i}+30\\hat{j})\\)", "B": "\\((30\\hat{i}+10\\hat{j})\\)", "C": "\\((30\\hat{i}-20\\sqrt{2}\\hat{j})\\)", "D": "\\((30\\sqrt{2}\\hat{i}+10\\sqrt{2}\\hat{j})\\)"}, "answer": "A"},
+            {"question_number": 5, "question": "જો R અને H એ સમક્ષિતિજ અવધિ અને મહત્તમ ઊંચાઈ હોય તો તેના પ્રક્ષેપણની ઝડપ શોધો", "options": {"A": "\\(\\sqrt{2gR+\\frac{4R^2}{gH}}\\)", "B": "\\(\\sqrt{2gH+\\frac{R^2g}{8H}}\\)", "C": "\\(\\sqrt{2gH+\\frac{8H}{Rg}}\\)", "D": "\\(\\sqrt{2gH+\\frac{R^2}{H}}\\)"}, "answer": "B"},
+            {"question_number": 6, "question": "જમીન પરથી પ્રક્ષિપ્ત થયેલો કણ પ્રક્ષેપણની એક સેકંડ પછી સમક્ષિતિજથી 45° ખૂણે ગતિથી કરે છે અને બે સેકંડ પછીથી લધુત્તમ ગતિ મેળવે છે. આ માટે પ્રક્ષેપણનો ખૂણો શોધો [હવાના અવરોધને અવગણો]", "options": {"A": "\\(\\tan^{-1}(3)\\)", "B": "\\(\\tan^{-1}(2)\\)", "C": "\\(\\tan^{-1}(\\sqrt{2})\\)", "D": "\\(\\tan^{-1}(4)\\)"}, "answer": "B"},
+            {"question_number": 7, "question": "સમક્ષિતિજ સાથે 40° અને 50° ના ખૂણે અનુકમે બે પ્રક્ષેપણ A અને B કરવામાં આવે છે. જેમનો વેગ સમાન છે.પછી . .", "options": {"A": "A પહેલા પડશે.", "B": "B પહેલા પડશે.", "C": "બંને એક જ સમયે પડશે.", "D": "આમાંથી એક પણ નહિ."}, "answer": "A"},
+            {"question_number": 8, "question": "એક કણને u ઝડપથી સમક્ષિતિજ સાથે \\(\\theta\\) ખૂણે પ્રક્ષેપિત કરવામાં આવે છે. પ્રક્ષેપિત સમયે તેના ગતિપથની ત્રિજ્યાનો વક્ર અને મહત્તમ ઊંચાઈએ તેની ત્રિજ્યાનો વક્રનો ગુણોતર શું હશે?", "options": {"A": "\\(\\frac{1}{\\sin^2\\theta \\cos\\theta}\\)", "B": "\\(\\cos^2\\theta\\)", "C": "\\(\\frac{1}{\\sin^3\\theta}\\)", "D": "\\(\\frac{1}{\\cos^3\\theta}\\)"}, "answer": "D"},
+            {"question_number": 9, "question": "એક પદાર્થને જમીન 20 m/s ની ઝડપે સમક્ષિતિજ સાથે 30° ખૂણે પ્રક્ષિપ કરવામાં આવે છે. એક સેકન્ડ પછી તેના પ્રક્ષેપણનો કેન્દ્રગામી પ્રવેગ \\(m/s^2\\) હશે.", "options": {"A": "10", "B": "0", "C": "5", "D": "12"}, "answer": "A"},
+            {"question_number": 10, "question": "નિયમિત કોણીય ગતિ દરમિયાન નીચે આપેલ કઈ રાશિ અચળ રહે છે?", "options": {"A": "કેન્દ્રગામી પ્રવેગ", "B": "વેગ", "C": "વેગમાન", "D": "ઝડપ"}, "answer": "D"},
+            {"question_number": 11, "question": "એક દડાને \\(\\phi\\) ખૂણે સમક્ષિતિજ દિશામાં ફેકવામાં આવે છે. તેની સમક્ષિતિજ અવધિ તેની મહત્તમ ઊંચાઈ જેટલી છે.તો \\(\\tan\\theta\\) ની કીમત કેટલી હશે?", "options": {"A": "4", "B": "2", "C": "1", "D": "0.5"}, "answer": "A"},
+            {"question_number": 12, "question": "એક માણસ ખુલ્લા મેદાનમાં એવી રીતે ગતિ કરે છે કે 10 m સુધી સીધી રેખામાં ગતિ કર્યા બાદ તે તેની ડાબી બાજુથી 60° તીવ્ર વળાંક લે છે. તો પ્રારંભથી 8માં વળાંક સુધી કરેલુ સ્થાનાંતર m હશે.", "options": {"A": "12", "B": "15", "C": "17.32", "D": "14.14"}, "answer": "C"},
+            {"question_number": 13, "question": "બે પદાર્થને સમાન વેગ 'u' પરંતુ સમક્ષિતિજને અનુલક્ષીને ભિન્ન કોણ \\(\\alpha\\) અને \\(\\beta\\) એ પ્રક્ષિપ્ત કરવામાં આવે છે. જો \\(\\alpha + \\beta = 90°\\) હોય તો પદાર્થ 1 અને પદાર્થ 2 ની અવધિનો ગુણોત્તર= ..", "options": {"A": "4:1", "B": "2:1", "C": "1:2", "D": "1:1"}, "answer": "D"},
+            {"question_number": 14, "question": "એક વસ્તુ સમક્ષિતિજ સમતલમાં તેનું કેન્દ્ર ઉગમબિંદુ પર રહે તેમ અયળ ઝડપથી વર્તુળાકાર પથમાં ગતિ કરે છે. જ્યારે . વસ્તુ \\(x = +2~m\\) એ હોય છે, ત્યારે તેનો વેગ \\(– 4\\hat{j}~m/s\\) છે. વસ્તુનો \\(x = -2~m\\) આગળ વેગ (v) અને પ્રવેગ (a) અનુક્રમે હશે.", "options": {"A": "\\(v=4\\hat{i}~m/s, a=8\\hat{j}~m/s^2\\)", "B": "\\(v=4\\hat{j}~m/s, a=8\\hat{i}~m/s^2\\)", "C": "\\(v=-4\\hat{j}~m/s, a=8\\hat{i}~m/s^2\\)", "D": "\\(v=-4\\hat{i}~m/s, a=-8\\hat{j}~m/s^2\\)"}, "answer": "B"},
+            {"question_number": 15, "question": "એક કાર 600 m ત્રિજ્યા ધરાવતા વર્તુળાકાર માર્ગ ઉપર એવી રીતે ગતિ કરે છે કે જેથી તેના સ્પર્શીય પ્રવેગ અને કેન્દ્રગામી પ્રવેગનાં મૂલ્ય સમાન થાય. જો કાર 54 km/hr ની પ્રારંભિક ઝડપ સાથે ગતિ કરતી હોય તો તેને પ્રથમ એક ચતુર્થાં પરિભ્રમણ કરવા માટે લાગતો સમય \\(t(1-e^{-\\pi/2})\\) સેકન્ડ લાગે છે, t નું મૂલ્ય . હશે.", "options": {"A": "20", "B": "40", "C": "10", "D": "15"}, "answer": "B"},
+            {"question_number": 16, "question": "180 cm લંબાઈની દોરીના છેડે એક પથ્થર બાંધીને તેને પ્રતિ મિનિટે સમક્ષિતિજ વર્તુળમાં 28 ભ્રમણ કરાવવામાં આવે છે. પથ્થરના પ્રવેગનું મૂલ્ય \\(\\frac{1936}{x}ms^{-2}\\) છે. તો x નું મૂલ્ય ......... છે.", "options": {"A": "124", "B": "123", "C": "125", "D": "122"}, "answer": "C"},
+            {"question_number": 17, "question": "એક તરવૈયાની સ્થિર પાણીમાં તરવાની ઝડપ \\(4~km~h^{-1}\\) છે. જો તરવૈયો 1 km પહોળી નદીના વહનને લંબરૂપે strokes (હાથની ગતિ) કરતો હોય તો તે સામેના કાંઠ લંબપાદથી 750 m દૂર પહોંચે છે. નદીના પાણીની ઝડપ \\(kmh^{-1}\\) .", "options": {"A": "3", "B": "2", "C": "1", "D": "30"}, "answer": "A"},
+            {"question_number": 18, "question": "એક વસ્તુ અચળ ઝડપે 10 m ત્રિજ્યાના વર્તુળમાં ગતિ કરે છે.વસ્તુ 4 sec માં એક પરિભ્રમણ કરે છે.ત્રીજી સેકન્ડને અંતે વસ્તુનું તેના પ્રારંભિક સ્થાનથી સ્થાનાંતર (મીટર/માં) ... .", "options": {"A": "30", "B": "\\(15 \\pi\\)", "C": "\\(5 \\pi\\)", "D": "\\(10\\sqrt{2}\\)"}, "answer": "D"},
+            {"question_number": 19, "question": "એક બાળક જમીનથી 10 m ઊંચાઈએ રહેલા ખડકની ધાર પર ઊભો છે અને \\(ms^{-1}\\) ની પ્રારંભિક ઝડપથી પથ્થર સમક્ષિતિજ ફેંકે છે. હવાના અવરોધને અવગણતા, પથ્થર જમીન સાથે કેટલાના વેગથી (m/sec માં) અથડાશે? (આપેલ \\(g=10~ms^{-2}\\))", "options": {"A": "20", "B": "15", "C": "30", "D": "25"}, "answer": "B"},
+            {"question_number": 20, "question": "અચળ ઝડપે એક કણ વર્તુળાકાર માર્ગ ફરે છે. જયારે કણ 90° નો ખૂણો બનાવે છે, ત્યારે તેનો તત્કાલીન વેગ અને સરેરાશ વેગનો ગુણોતર \\(\\pi:x\\sqrt{2}\\) છે. x ની કિમત .... હશે.", "options": {"A": "2", "B": "5", "C": "1", "D": "7"}, "answer": "A"},
+            {"question_number": 21, "question": "નીચે બે વિધાનો આપેલા છે. જેમાં એક વિધાન A છે અને બીજું વિધાન કારણ R છે. વિધાન A : જયારે પદાર્થને 45° ખૂણે પક્ષેપિત કરવામાં આવે છે ત્યારે તેની અવધિ મહત્તમ હોય છે. કારણ R : મહત્તમ અવધિ માટે, \\(\\sin 2\\theta\\) ની કિંમત એક જેટલી છે. ઉપરોક્ત વિધાનોની સત્યાર્થતાને આધારે સાચો જવાબ નીચેના વિકલ્પો માંથી પસંદ કરો.", "options": {"A": "બંને A અને R સાચા છે પણ અને R એ A નું યથાર્થ કારણ નથી.", "B": "બંને A અને R સાચા છે અને R એ Aનું યથાર્થ કારણ છે.", "C": "A સાચું છે પણ R ખોટું છે.", "D": "A ખોટું છે પણ R સાચું છે."}, "answer": "B"},
+            {"question_number": 22, "question": "જમીન પરથી પ્રક્ષિપ્ત કરેલા પ્રક્ષિપ્ત પદાર્થનો ગતિપથ \\(y=x-\\frac{x^2}{20}\\) વડે રજૂ કરવામાં આવે છે, જ્યાં x અને y મીટરમાં મપાય છે. પ્રક્ષિપ્ત પદાર્થે પ્રાપ્ત કરેલી મહતમ ઉંચાઈ ...... m .", "options": {"A": "5", "B": "\\(10\\sqrt{2}\\)", "C": "200", "D": "10"}, "answer": "A"},
+            {"question_number": 23, "question": "સમક્ષિતિજ સાથે 15° ના ખૂણે પ્રક્ષેપન કરેલા પ્રક્ષિપ્ત પદાર્થની અવધિ 50 m છે.જો આ પદાર્થનું સમક્ષિતિજ સાથે 45° ના ખૂણે આટલા જ વેગથી પ્રક્ષેપન કરવામાં આવે તો તેની અવધિ m થશે.", "options": {"A": "50", "B": "\\(50\\sqrt{2}\\)", "C": "100", "D": "\\(100\\sqrt{2}\\)"}, "answer": "C"},
+            {"question_number": 24, "question": "બે પ્રક્ષિપ્ત પદાર્થોનું સમાન ઝડપે સમક્ષિતિજ સાથે 30° અને 60° ના ખૂણે પ્રક્ષેપન કરવામાં આવે છે. આ બંને પ્રક્ષિપ્ત પદાર્થોએ અનુક્રમે પ્રાપ્ત કરેલી મહત્તમ ઉંચાઈનો ગુણોત્તર છે.", "options": {"A": "\\(2:\\sqrt{3}\\)", "B": "\\(\\sqrt{3}:1\\)", "C": "1:3", "D": "\\(1:\\sqrt{3}\\)"}, "answer": "C"},
+            {"question_number": 25, "question": "નિસરણીની ટોચ પરથી એક દડો સમક્ષિતિજ વેગ u થી ગબડે છે. પગથિયા 0.1 m ઊંચા અને 0.1 m પહોળા છે. નિસરણીના 5 મા પગથિયા પર પડવા માટેનો દડાનો ન્યૂનતમ વેગ \\(\\sqrt{x}ms^{-1}\\) હોય છે જ્યા \\(x=\\) [\\(g=10~m/s^2\\) ].", "options": {"A": "1", "B": "2", "C": "3", "D": "4"}, "answer": "B"},
+            {"question_number": 26, "question": "નિયમીત ઝડપે R ત્રિજ્યાના વર્તુળ પર ગતિ કરતો કણ એક પરિભ્રમણ પૂરું કરવા માટે T સમય લે છે. જો આ કણને તેટલી જ ઝડપથી સમક્ષિતિજ થી \\(\\phi\\) કોણે પ્રક્ષિત્ કરવામાં આવે તો તેણે પ્રપ્તિ કરેલી મહત્તમ ઉંચાઈ 4R છે. તો પ્રક્ષિપ્ત કોણ \\(\\phi\\) બરાબર_ થાય.", "options": {"A": "\\(\\sin^{-1}[\\frac{2gT^2}{\\pi^2R}]^{\\frac{1}{2}}\\)", "B": "\\(\\sin^{-1}[\\frac{\\pi^2R}{2gT^2}]^{\\frac{1}{2}}\\)", "C": "\\(\\cos^{-1}[\\frac{2gT^2}{\\pi^2R}]^{\\frac{1}{2}}\\)", "D": "\\(\\cos^{-1}[\\frac{\\pi R}{2gT^2}]^{\\frac{1}{2}}\\)"}, "answer": "A"},
+            {"question_number": 27, "question": "એક પ્રક્ષિપ્તની કોઈ એક જગ્યા (સ્થાને) મહત્તમ ઉંચાઈ 64 m છે. જો પ્રારંભિક વેગ અડધો કરવામાં આવે તો પ્રક્ષિપ્ત પદાર્થની નવી મહત્તમ ઉંચાઈ. ...mથશે.", "options": {"A": "11", "B": "14", "C": "15", "D": "16"}, "answer": "D"},
+            {"question_number": 28, "question": "સમાન અવધિ અને મહત્તમ ઉંચાઈ ઘરાવણા પ્રક્ષિપ્ત પદાર્થનો પ્રક્ષેપન કોણ. .... .", "options": {"A": "\\(\\tan^{-1}(2)\\)", "B": "\\(\\tan^{-1}(4)\\)", "C": "\\(\\tan^{-1}(\\frac{1}{4})\\)", "D": "\\(\\tan^{-1}(\\frac{1}{2})\\)"}, "answer": "B"},
+            {"question_number": 29, "question": "જો કોઈ સમક્ષિતીજ અવધી R સાથે ગોળીના ઉડ્ડયન સમય T હોય, તો સમક્ષિતિજ સાથે પ્રક્ષેપણ ખૂણો કેટલો થાય ?", "options": {"A": "\\(\\tan^{-1}(\\frac{gT^2}{2R})\\)", "B": "\\(\\tan^{-1}(\\frac{2R^2}{gT})\\)", "C": "\\(\\tan^{-1}(\\frac{2R}{g^2T})\\)", "D": "\\(\\tan^{-1}(\\frac{2R}{gT})\\)"}, "answer": "A"},
+            {"question_number": 30, "question": "પ્રાક્ષિપ્ત પદાર્થનું સમીકરણ \\(y=ax-bx^2\\) છે. તેની સમક્ષિતીજ અવધી શું હશે?", "options": {"A": "\\(\\frac{a}{b}\\)", "B": "\\(\\frac{b}{a}\\)", "C": "\\(a+b\\)", "D": "\\(b-a\\)"}, "answer": "A"},
+            {"question_number": 31, "question": "બે કાગળના પડદાઓ A અને B એ 100 m જેટલા અંતરે અલગ રાખેલા છે. એક ગોળી A અને B માંથી અનુક્રમે P અને Qબિંદુથી પસાર થાય છે, જ્યાં Q એ P થી 10 cm નીચે છે. જો ગોળી A ને અથડાતા સમયે સમક્ષિતિજ દિશામાં ગતિ કરતી હોય તો A પાસેથી પસાર થવાના સમયે તેનો વેગ m/s હશે.", "options": {"A": "100", "B": "200", "C": "600", "D": "700"}, "answer": "D"},
+            {"question_number": 32, "question": "એક ગાડી અચળ ઝડપ સાથે \\(R_1\\) ત્રિજ્યા ધરાવતા વર્તુળાકાર પથ પર ફરે છે. બીજી ગાડી અચળ ઝડપ સાથે \\(R_2\\) ત્રિજ્યા ધરાવતા વર્તુળાકાર પથ પર ફરે છે. જો તે બન્નેને એક રાઉન્ડ પૂર્ણ કરવાં માટે સરખો સમય લાગે તો તેની કોણીય ઝડપ અને રેખીય ઝડપનો ગુણોતર અનુક્રમે કેટલો થાય?", "options": {"A": "\\(\\sqrt{\\frac{R_1}{R_2}},\\frac{R_1}{R_2}\\)", "B": "1,1", "C": "\\(1, \\frac{R_1}{R_2}\\)", "D": "\\(\\frac{R_1}{R_2}, 1\\)"}, "answer": "C"},
+            {"question_number": 33, "question": "m દળ ધરાવતો એક પદાર્થ અચળ ઝડપ સાથે R ત્રિજ્યા ધરાવતા વર્તુળાકાર પથ પર ગતિ કરે છે તેના પર અચળ મૂલ્યનું F બળ લાગે છે. તો પદાર્થની ગતિ ઉર્જા કેટલી થાય ?", "options": {"A": "\\(\\frac{1}{2}FR\\)", "B": "FR", "C": "2FR", "D": "\\(\\frac{1}{4}FR\\)"}, "answer": "A"},
+            {"question_number": 34, "question": "પોતાની ધરીની આસપાસ પૃથ્વીની કોણીય ઝડપ rad/s?", "options": {"A": "\\(\\frac{\\pi}{43200}\\)", "B": "\\(\\frac{\\pi}{3600}\\)", "C": "\\(\\frac{\\pi}{86400}\\)", "D": "\\(\\frac{\\pi}{1800}\\)"}, "answer": "A"},
+            {"question_number": 35, "question": "એક કણ અચળ કોણીય ઝડપ 12 rev/min ના દરથી 25 m ત્રિજ્યા ધરાવતા એક વર્તુળાકાર પથ પર ગતિ કરે છે. તો કણનો કોણીય પ્રવેગ \\(rad/s^2\\) હોય.", "options": {"A": "\\(2\\pi^2\\)", "B": "\\(4\\pi^2\\)", "C": "\\(\\pi^2\\)", "D": "0"}, "answer": "D"},
+            {"question_number": 36, "question": "જો \\(\\phi\\) એ વર્તુળાકાર પથ પર ગતિ કરતા પદાર્થના વેગ અને પ્રવેગ વચ્ચેનો કોણ હોય કે જેની ઝડપ ઘટી રહી હોય તો,", "options": {"A": "\\(\\theta=90°\\)", "B": "\\(0°<\\theta<90°\\)", "C": "\\(90°<\\theta<180°\\)", "D": "\\(0°\\le\\theta\\le180°\\)"}, "answer": "C"},
+            {"question_number": 37, "question": "એક પદાર્થને જમીન પરથી સમક્ષિતિજ સાથે \\(\\theta\\) ના કોણે u ઝડપે પ્રક્ષેપિત કરવામાં આવે છે. તો જમીનથી મહતમ ઉંચાઈએ તેના ગતિપથના વળાંકની ત્રિજ્યા કેટલી હોય ?", "options": {"A": "\\(\\frac{u^2\\sin 2\\theta}{g}\\)", "B": "\\(\\frac{u^2\\cos^2\\theta}{g}\\)", "C": "\\(\\frac{u^2\\sin^2\\theta}{g}\\)", "D": "\\(\\frac{u^2\\sin^2\\theta}{2g}\\)"}, "answer": "B"},
+            {"question_number": 38, "question": "એક દડાને જમીન પરથી સમક્ષિતિજ સાથે 45° ના ખૂણે પ્રક્ષેપિત કરવામાં આવે છે. તે ઉગમબિંદુથી \\(d_1\\) અંતરે દૂર રહેલ થાંભલની ટોચ સુધી પહોંચીને જમીન પર થાંભલાથી \\(d_2\\) અંતરે નીચે આવે છે તો થાભલાની ઊંચાઈ શું હશે ?", "options": {"A": "\\(2\\sqrt{d_1d_2}\\)", "B": "\\(\\frac{d_1+d_2}{4}\\)", "C": "\\(\\frac{2d_1d_2}{d_1+d_2}\\)", "D": "\\(\\frac{d_1d_2}{d_1+d_2}\\)"}, "answer": "D"},
+            {"question_number": 39, "question": "એક કણને u ઝડપથી સમક્ષિતિજ સાથે \\(\\theta\\) ખૂણે પ્રક્ષેપિત કરવામાં આવે છે. જો \\(t_1\\) અને \\(t_2\\) સમયે તે જમીનથી સમાન ઊચાઈએ હોય તો \\(t_1\\) અને \\(t_2\\) વચ્ચેની તેની સરેરાશ વેગ શોધો", "options": {"A": "શૂન્ય", "B": "\\(u \\sin\\theta\\)", "C": "\\(u \\cos\\theta\\)", "D": "\\(\\frac{1}{2}[u \\cos\\theta]\\)"}, "answer": "C"},
+            {"question_number": 40, "question": "એક કણ નિયમિત v જેટલી ઝડપથી વક્રીય માર્ગ પર ગતિ કરે છે. તે બિંદુઓ A અને B વચ્ચે ગતિ કરે છે જે વર્તુળના કેન્દ્ર સાથે 60° નો ખૂણો બનાવે છે. A થી B સુધીની ગતિ દરમિયાન વેગમાં થતાં ફેરફારની તીવ્રતા અને વેગની તીવ્રતામાં થતાં ફેરફાર અનુક્રમે આ પ્રમાણે હશે", "options": {"A": "શૂન્ય, શૂન્ય", "B": "v,0", "C": "0, v", "D": "2v,v"}, "answer": "B"},
+            {"question_number": 41, "question": "એક કણ તેના ઉગમ બિંદુથી xy સમતલમાં વર્તુળાકાર માર્ગ પર ગતિ કરે છે. જો કોઈ સમયે કણની સ્થાનને \\(\\frac{1}{\\sqrt{2}}(\\hat{i}+\\hat{j})\\) દ્વારા દર્શાવી શકાય તો કણનો વેગ શું હશે?", "options": {"A": "\\(\\frac{1}{\\sqrt{2}}(\\hat{i}-\\hat{j})\\)", "B": "\\(\\frac{1}{\\sqrt{2}}(\\hat{j}-\\hat{i})\\)", "C": "\\(\\frac{1}{\\sqrt{2}}(\\hat{i}+\\hat{j})\\)", "D": "(a) અથવા (b)"}, "answer": "D"},
+            {"question_number": 42, "question": "ગતિમાન પદાર્થને તેની પ્રારંભિક ગતિ કરતાં અલગ દિશામાં નિયમિત રીતે અચળ બળ લગાવવામાં આવે તો તેનો ગતિપથ કવો હશે? (દા.ત., સમાંતર અને અસમાંતર દિશાઓને અવગણતા)?", "options": {"A": "સીધી રેખા", "B": "પરવલયકાર", "C": "વક્રીય", "D": "લંબગોળ"}, "answer": "B"},
+            {"question_number": 43, "question": "બે પથ્થરોને જમીન પરથી સમાન ઝડપ u સાથે ઉપરની તરફ અલગ અલગ ખૂણો ઉછાળવામાં આવે છે. જેથી બંનેની સમક્ષિતિજ અવધિ સમાન હોય, જો પથ્થરો દ્વારા મેળવેલ ઊંચાઈ \\(h_1\\) અને \\(h_2\\) હોય તો \\(h_1+h_2\\) શું હશે?", "options": {"A": "\\(\\frac{u^2}{g}\\)", "B": "\\(\\frac{u^2}{2g}\\)", "C": "\\(\\frac{u^2}{3g}\\)", "D": "\\(\\frac{u^2}{4g}\\)"}, "answer": "B"},
+            {"question_number": 44, "question": "નીચે આપેલા વિધાન માથી વક્રિય ગતિ માટેનો વિકલ્પ ચકાસો A. નિયમિત કોણીય ગતિમાં \\(\\vec{\\omega}\\), \\(\\vec{v}\\) અને \\(\\vec{a}\\) હંમેશા એકબીજાથી લંબ હોય છે B. અનિયમિત કોણીય ગતિમાં \\(\\omega\\), \\(\\vec{v}\\) અને \\(\\vec{a}\\) હંમેશા એકબીજાથી લંબ હોય છે", "options": {"A": "બંને A અને B સાચા છે", "B": "બંને A અને B ખોટા છે", "C": "A સાયું છે પણ B ખોટું છે", "D": "A ખોટું છે પણ B સાચું છે"}, "answer": "C"},
+            {"question_number": 45, "question": "એક પદાર્થને જમીનથી સમક્ષિતિજ રીતે u ઝડપે \\(\\phi\\) ખૂણે પ્રક્ષિપ્ત કરવામાં આવે છે. એકસમાન બિંદુઓ પરથી પસાર થતી વખતે પ્રક્ષેપિત પદાર્થની સરેરાશ ગતિ શું હશે?", "options": {"A": "\\(u \\cos\\theta\\)", "B": "\\(u \\sin\\theta\\)", "C": "\\(u \\cot\\theta\\)", "D": "\\(u \\tan\\theta\\)"}, "answer": "A"},
+            {"question_number": 46, "question": "નીચે આપેલ વિધાન માંથી ક્યા વિધાન પ્રક્ષેપિત પદાર્થની ગતિ માટે સાચા નથી?", "options": {"A": "પ્રક્ષેપિત પદાર્થનો ઉડ્ડયનનો સમય એ પ્રક્ષેપિત પદાર્થના આપેલ પ્રક્ષેપણના ખૂણા પર લાગતી ઝડપના સમપ્રમાણામાં હોય છે", "B": "પ્રક્ષેપિત પદાર્થની સમક્ષિતિજ અવધિ એ પ્રક્ષેપિત પદાર્થની ઝડપના વર્ગમૂળના સમપ્રમાણમાં હોય છે", "C": "આપેલ પ્રક્ષેપિતની ગતિ માટે, પ્રક્ષેપણના ખૂણાની મહત્તમ અવધિ 45° હોય છે", "D": "મહત્તમ ઊંચાઈ પર, ગુરુત્વાકર્ષણને લીધે લાગતો પ્રવેગ પદાર્થના વેગને લંબ હોય છે"}, "answer": "B"},
+            {"question_number": 47, "question": "મોટરકાર A સે પૂર્વ બાજુ 10 m/s ની ઝડપથી ગતિ કરે છે અને મોટરકાર B સે ઉત્તર બાજુ 20 m/s ની ઝડપી ગતિ કરે છે, તો મોટર A નો B ની સાપેક્ષ (આશરે) વેગ m/s હશે.", "options": {"A": "30", "B": "10", "C": "22", "D": "42"}, "answer": "C"},
+            {"question_number": 48, "question": "એક પદાર્થને \\(40~ms^{-1}\\) ની ઝડપે સમક્ષિતિજ સાથે \\(\\theta\\) ખૂણે પ્રક્ષિપ્ત કરવામાં આવે છે. પ્રક્ષેપિત પદાર્થ 1 s અને 3 s દરમિયાન સમાન ઊચાઈ પર છે. તો પ્રક્ષિપ્ત પદાર્થ ક્યાં ખૂણો પ્રક્ષેપિત થયો હશે?", "options": {"A": "\\(\\tan^{-1}(\\frac{1}{\\sqrt{2}})\\)", "B": "\\(\\tan^{-1}(\\frac{1}{\\sqrt{3}})\\)", "C": "\\(\\tan^{-1}(\\sqrt{3})\\)", "D": "\\(\\tan^{-1}(\\sqrt{2})\\)"}, "answer": "B"},
+            {"question_number": 49, "question": "એક કણ વર્તુળાકાર પથ પર ગતિ કરે છે. કોઈ ચોક્કસ સમયે તેના પ્રવેગ અને વેગમાન સદિશ અમુક્રમે \\(\\vec{a}=2i+3j\\) અને \\(\\vec{p}=6i+4jkgm/s\\) છે.તો કણની ગતિ એ", "options": {"A": "નિયમિત વર્તુળાકાર ગતિ", "B": "સ્પર્શીય પ્રવેગ સાથે વર્તુળાકાર ગતિ", "C": "સ્પર્શીય સાથે વર્તુળાકાર ગતિ", "D": "a અને p માટે કઈ ના કહી શકાય."}, "answer": "D"},
+            {"question_number": 50, "question": "એક માણસ મહત્તમ 136 m શિરોલંબ ઊંચાઈ સુધી બોલ ફેકી શકે છે. સમાન બોલને મહત્તમ સમક્ષિતિજ કેટલા અંતર (m માં) સુધી ફેંકી શકે છે....m", "options": {"A": "192", "B": "136", "C": "272", "D": "68"}, "answer": "C"},
+            {"question_number": 51, "question": "સમક્ષિતિજથી 30° ને ખૂણે એક પથ્થર ફેંકવામાં આવે છે. તો પ્રક્ષેપન બિંદુએ પથ્થરની ગતિઉર્જા અને મહત્તમ ઊંચાઈએ તેની ગતિઉર્જાની ગુણોત્તર", "options": {"A": "1:2", "B": "1:4", "C": "4:1", "D": "4:3"}, "answer": "D"},
+            {"question_number": 52, "question": "ધરતી ઉપરથી ફાયર (છોડાતા) પ્રક્ષિપ્તની ઝડપ u છે. તેની ગતિનાં સૌથી ઉચ્ચત્તમ બિંદુ આગળ પ્રક્ષિપ્તની \\(\\frac{\\sqrt{3}}{2}u\\) છે. પ્રક્ષિપ્તની કુલ ગતિ દરમ્યાનનો સમય છે.", "options": {"A": "\\(\\frac{u}{2g}\\)", "B": "\\(\\frac{u}{g}\\)", "C": "\\(\\frac{2u}{g}\\)", "D": "\\(\\frac{\\sqrt{3}u}{g}\\)"}, "answer": "B"},
+            {"question_number": 53, "question": "1 kg દળ ધરાવતા એક પથ્થરને દળરહિત અને 1 m લંબાઈની દોરી જોડે બાંધવામાં આવે છે. જો દોરી 400 N નું મહતમ તણાવ સહન કરી શકતી હોય તો દોરી તૂટે નહિ તે રીતે પથ્થરને સમક્ષિતિજ સમતલમાં ભ્રમણ કરાવવા માટે મહતમ રેખીય વેગ \\(ms^{-1}\\) થશે.", "options": {"A": "20", "B": "40", "C": "400", "D": "10"}, "answer": "A"},
+            {"question_number": 54, "question": "બે પદાર્થોને જમીન પરથી \\(40~ms^{-1}\\) સમાન ઝડપ સાથે પરંતુ સમક્ષિતિજની સાપેક્ષે જુદા-જુદા કોણે પ્રક્ષિપ્ત કરવામાં આવે છે.આ પદાર્થો માટે સમાન અવધિ મળે છે.જો એક વસ્તુને સમક્ષિતિજને સાપેક્ષ 60° ના કોણે પ્રક્ષિપ્ત કરવામાં આવે તો બંને પ્રક્ષિપ્તો દ્વારા પ્રાપ્ત કરેલ મહતમ ઊંચાઈઓનો સરવાળો . . m હશે. (\\(g=10~ms^{-2}\\) આપેલ છે)", "options": {"A": "78", "B": "77", "C": "80", "D": "79"}, "answer": "C"},
+            {"question_number": 55, "question": "ક્રિકેટ બોલને ખેલાડી દ્વારા 20 m/s ની ઝડપે સમક્ષિતિજ સાથે 30° ના ખૂણે ફેંકવામાં આવે છે. તેની ગતિ દરમિયાન બોલ દ્વારા પ્રાપ્ત થતી મહત્તમ ઊંચાઈ. m. (\\(g=10~m/s^2\\))", "options": {"A": "5", "B": "10", "C": "20", "D": "25"}, "answer": "A"},
+            {"question_number": 56, "question": "બે ગોળાઓ A અને B ને 40 m/s અને 60 m/s ના શરૂઆતી વેગો સાથે સમક્ષિતિજની સાપેક્ષે 30° અને 60° ના ખૂણે ફેંકવામાં આવે છે. તેની સીમાઆનો ગુણોત્તર છે. (\\(g=10~m/s^2\\))", "options": {"A": "\\(\\sqrt{3}:2\\)", "B": "\\(2:\\sqrt{3}\\)", "C": "1:1", "D": "4:9"}, "answer": "D"},
+            {"question_number": 57, "question": "જમીનથી 30° ના કોણે પ્રક્ષિપ્ત કરેલ કણ, પ્રક્ષિપ્ત કર્યા બાદ તેની મુસાફરી દરમ્યાન,3 સેકન્ડે અને 5 સેકન્ડ સમાન ઉંચાઈએ માલૂમ પડે છે.પ્રક્ષિપ્ત કણની પ્રક્ષિપ્ત કર્યા વખતની ઝડપ \\(ms^{-1}\\) હશે. (\\(g=10~ms^{-2}\\) .)", "options": {"A": "70", "B": "80", "C": "60", "D": "50"}, "answer": "B"},
+            {"question_number": 58, "question": "પ્રક્ષિપ્ત પદાર્થને એક પ્રક્ષેપને ક્ષિતિજ સાથે 30° પર અને \\(40~ms^{-1}\\) ના શરૂઆતી વેગ સાથે પ્રક્ષેપિત કરવામાં આવેલ છે. શરૂઆતથી \\(t=2s\\) માટે પ્રક્ષેપનો વેગ હશે. (\\(g=10m/s^2\\))", "options": {"A": "\\(20\\sqrt{3}ms^{-1}\\)", "B": "\\(40\\sqrt{3}ms^{-1}\\)", "C": "\\(20~ms^{-1}\\)", "D": "Zero"}, "answer": "A"},
+            {"question_number": 59, "question": "વર્તુળના પરિધ પર ગતિ કરતી વસ્તુનો કોણીય પ્રવેગ....... હોય છે.", "options": {"A": "ભ્રમણની અક્ષ પર", "B": "તેની ત્રિજ્યા પર કેન્દ્રથી દૂરની દિશામાં", "C": "તેની ત્રિજ્યા પર કેન્દ્ર તરફની દિશામાં", "D": "તેની સ્થિતિના સ્પર્શકની દિશામાં"}, "answer": "A"},
+            {"question_number": 60, "question": "બંદૂકમાંથી એક ગોળી \\(280~ms^{-1}\\) ની ઝડપે સમક્ષિતિજની ઉપર 30° ને ખૂણે છોડવામાં આવે છે. ગોળીએ પ્રાપ્ત કરેલી મહત્તમ ઊંચાઈ m. (\\(g=9.8~ms^{-2}, \\sin 30°=0.5\\))", "options": {"A": "3000", "B": "2800", "C": "2000", "D": "1000"}, "answer": "D"},
+            {"question_number": 61, "question": "900 g દળ ધરાવતા એક પથ્થર દોરી વડે બાંધી 1 m ત્રિજ્યા ધરાવતા ઊધર્વ (શિરાલંબ) વર્તુળ ઉપર 10 rpmથી ગતિ કરાવવામાં આવે છે. જ્યારે પથ્થર તેના સૌથી નીચેના (ન્યૂનત્તમ) સ્થાન આગળ હોય ત્યારે દોરીમાં તણાવ થશે. (if \\(\\pi^2=9.8\\) and \\(g=9.8m/s^2\\): .)", "options": {"A": "97 N", "B": "9.8 N", "C": "8.82 N", "D": "17.8 N"}, "answer": "B"},
+            {"question_number": 62, "question": "50 cm ત્રિજ્યા ધરાવતા એક વર્તુળ પર એક કણ એવી રીતે ગતિ કરે છે કે જેથી કોઈપણ ક્ષણે (સમયે) તેના પ્રવેગના લંબ અન સ્પર્શીય ધટકો સમાન રહુ છે, જો \\(t=0\\) સમયે તેની ઝડપ 4 m/s હોય તો તેને પ્રથમ પિરભ્રમણ કરવા માટે લાગતો સમય \\(\\frac{1}{\\alpha}[1-e^{-2\\pi}]\\) S થાય છે, તો \\(\\alpha=\\)", "options": {"A": "8", "B": "5", "C": "98", "D": "45"}, "answer": "A"},
+            {"question_number": 63, "question": "બે પ્રક્ષિપ્તો A અને B ને 400 m ઊંચા ટાવરની ટોચ પરથી ઊર્ધ્વ દિશા સાથે અનુક્રમે 45° અને 60° ના કોણે ફેંકવામાં આવે છે. જો તેમની અવધિઓ (રેન્જ) સમાન હોય તેમની પ્રક્ષિત્ત ઝડપોનો ગુણોત્તર \\(v_A:v_B\\) થશે. [ \\(g=10~ms^{-2}\\)]", "options": {"A": "\\(1:\\sqrt{3}\\)", "B": "\\(\\sqrt{2}:1\\)", "C": "1:2", "D": "\\(1:\\sqrt{2}\\)"}, "answer": "A"},
+            {"question_number": 64, "question": "0.5 kg દળના દડાને 50 cm લંબાઈની દોરી સાથે બાંધવામાં આવે છે. દડાને શિરોલંબ અક્ષને અનુલક્ષીને સમક્ષિતિજ વર્તુળાકાર પથ પર ભ્રમણ કરાવવામાં આવે છે. દોરીની મહત્તમ તણાવ ક્ષમતા 400 N છે. દડાના કોણીય વેગનું રેડિયન/સેક્ડમાં મહત્તમ શક્ય મૂલ્ય .", "options": {"A": "1600", "B": "40", "C": "1000", "D": "20"}, "answer": "B"},
+            {"question_number": 65, "question": "x-y સમતલમાં ગતિ કરતા કણ માટે ના યામો નીચે મુજબ આપી શકાય છે. \\(x=2+4t\\), \\(y=3t+8t^2\\). કણની ગતિ. .....થશે.", "options": {"A": "અનિયમિત પ્રવેગી ગતિ", "B": "સુરેખ દિશામાં વેગ હોય તેવી નિયમિત પ્રવેગી ગતિ", "C": "નિયમિત વેગ સુરેખ દિશામાં", "D": "પરવાલયકાર દિશામાં વેગ હોય તેવી નિયમિત પ્રવેગી ગતિ"}, "answer": "D"},
+            {"question_number": 66, "question": "ખભા ઉપર વાંદરો બેસાડીને એક વ્યક્તિ 9 m ત્રિજ્યા ઘરાવતા લીસા વત્તુળાકાર રસ્તા ઉપર સાઈકલ ચલાવે છે અને 3 મીનીટમાં 120 પરિભ્રમણો પૂર્ણ કરે છે. વાંદરા માટેના કેન્દ્રગામી પ્રવેગનું મૂલ્ય . . . . . હશે. (\\(m/s^2\\) માં) હશે.", "options": {"A": "શૂન્ય", "B": "\\(16\\pi^2 ms^{-2}\\)", "C": "\\(4\\pi^2 ms^{-2}\\)", "D": "\\(57600\\pi^2 ms^{-2}\\)"}, "answer": "B"},
+            {"question_number": 67, "question": "એક ધડિયાળમાં સેકન્ડ કાંટા અને મિનિટ કાંટાની લંબાઈ અનુક્રમે 75 cm અને 60 cm છે. 30 મિનિટ ગાળામાં સેકન્ડ કાંટાની ટોચ (છેડો) મીનીટ કાંટાની ટોચ (છેડા) કરતાં æ જેટલું વધારે અંતર કાપે છે. æ નું મૂલ્ય મીટર માં લગભગ. ..હશે. (\\(\\pi\\) = 3.14 લો )", "options": {"A": "220.0", "B": "140.5", "C": "139.4", "D": "118.9"}, "answer": "C"},
+            {"question_number": 68, "question": "M દળના પદાર્થને H ઉંચાઈના ટૉવરની ટોચ પરથી v વેગથી સમક્ષિતિન ફેક્તા તે ટૉવરના તળિયેથી 100 m ના અંતરે જમીન પર પડે છે. તો 2M દળનો પદાર્થ 4H ઉચાઈના ટૉવરની ટોચ પરથી \\(\\frac{v}{2}\\) વેગથી ફૅક્તા. m અંતરે જમીન પર પડશે.", "options": {"A": "100", "B": "199", "C": "198", "D": "197"}, "answer": "A"},
+            {"question_number": 69, "question": "વર્તુળાકાર પથ પર નિયમિત ગતિ કરતો કણ. ..... જાળવી રાખે છે.", "options": {"A": "અચળ પ્રવેગ", "B": "અચળ વેગ પરંતુ બદલાતો પ્રવેગ", "C": "ચળ વેગ પરંતુ બદલાતો પ્રવેગ", "D": "અચળ વેગ"}, "answer": "C"},
+            {"question_number": 70, "question": "એક દોલકને પ્રારંભિક w rpm જેટલી ઝડપ સાથે સમક્ષિતિજ સમતલમાં દોરી વરે ભ્રમણ કરાવવામાં આવે છે. દોરીમાં T જેટલો તણાવ છે. ત્રિજ્યા સમાન રાખીને જો ઝડપ 2w કરવામાં આવે તો દોરીમાં તણાવ. . . . . થશે.", "options": {"A": "4T", "B": "\\(\\frac{T}{4}\\)", "C": "\\(\\sqrt{2}T\\)", "D": "T"}, "answer": "A"}
+        ];
+
+        // --- ENGLISH QUIZ DATA ---
+        const quizDataEn = [
+            {"question_number": 1, "question": "A body is thrown in space with a maximum horizontal range of 400 m. If the point of projection is taken as the origin, at which coordinate point will the velocity of the body be minimum?", "options": {"A": "(400,100)", "B": "(200, 100)", "C": "(400, 200)", "D": "(200, 200)"}, "answer": "B"},
+            {"question_number": 2, "question": "A body is projected with a velocity V at an angle \\(\\theta\\) with the horizontal. What will be the vertical component of the velocity of the projectile when it is at half its maximum height?", "options": {"A": "\\(v \\sin \\theta \\times 3\\)", "B": "\\(\\frac{v \\sin \\theta}{3}\\)", "C": "\\(\\frac{v \\sin \\theta}{\\sqrt{2}}\\)", "D": "\\(\\frac{v \\sin \\theta}{\\sqrt{3}}\\)"}, "answer": "C"},
+            {"question_number": 3, "question": "A car is moving on a circular path of radius 400 m at a speed of 40 m/s. Its speed is increasing at the rate of \\(3~m/s^2\\). The acceleration of the car is \\(m/s^2\\).", "options": {"A": "4", "B": "7", "C": "5", "D": "3"}, "answer": "C"},
+            {"question_number": 4, "question": "Two particles A and B start moving with velocities 20 m/s and \\(30\\sqrt{2}\\) m/s respectively relative to the x-axis and move in the xy-plane at an angle of 45° with the x-axis from the origin. The velocity of A relative to B will be m/s.", "options": {"A": "\\((10\\hat{i}+30\\hat{j})\\)", "B": "\\((30\\hat{i}+10\\hat{j})\\)", "C": "\\((30\\hat{i}-20\\sqrt{2}\\hat{j})\\)", "D": "\\((30\\sqrt{2}\\hat{i}+10\\sqrt{2}\\hat{j})\\)"}, "answer": "A"},
+            {"question_number": 5, "question": "If R and H are the horizontal range and maximum height, find its speed of projection.", "options": {"A": "\\(\\sqrt{2gR+\\frac{4R^2}{gH}}\\)", "B": "\\(\\sqrt{2gH+\\frac{R^2g}{8H}}\\)", "C": "\\(\\sqrt{2gH+\\frac{8H}{Rg}}\\)", "D": "\\(\\sqrt{2gH+\\frac{R^2}{H}}\\)"}, "answer": "B"},
+            {"question_number": 6, "question": "A particle projected from the ground moves at an angle of 45° with the horizontal one second after projection and attains minimum speed two seconds after projection. Find the angle of projection. [Ignore air resistance]", "options": {"A": "\\(\\tan^{-1}(3)\\)", "B": "\\(\\tan^{-1}(2)\\)", "C": "\\(\\tan^{-1}(\\sqrt{2})\\)", "D": "\\(\\tan^{-1}(4)\\)"}, "answer": "B"},
+            {"question_number": 7, "question": "Two projectiles A and B are made at angles of 40° and 50° respectively with the horizontal. Their velocities are the same. Then...", "options": {"A": "A will fall first.", "B": "B will fall first.", "C": "Both will fall at the same time.", "D": "None of these."}, "answer": "A"},
+            {"question_number": 8, "question": "A particle is projected with a speed u at an angle \\(\\theta\\) with the horizontal. What is the ratio of the radius of curvature of its path at the time of projection and at its maximum height?", "options": {"A": "\\(\\frac{1}{\\sin^2\\theta \\cos\\theta}\\)", "B": "\\(\\cos^2\\theta\\)", "C": "\\(\\frac{1}{\\sin^3\\theta}\\)", "D": "\\(\\frac{1}{\\cos^3\\theta}\\)"}, "answer": "D"},
+            {"question_number": 9, "question": "A body is projected from the ground at a speed of 20 m/s at an angle of 30° with the horizontal. Its centripetal acceleration after one second will be \\(m/s^2\\).", "options": {"A": "10", "B": "0", "C": "5", "D": "12"}, "answer": "A"},
+            {"question_number": 10, "question": "Which of the following quantities remains constant during uniform circular motion?", "options": {"A": "Centripetal acceleration", "B": "Velocity", "C": "Momentum", "D": "Speed"}, "answer": "D"},
+            {"question_number": 11, "question": "A ball is thrown at an angle \\(\\phi\\) with the horizontal. Its horizontal range is equal to its maximum height. What is the value of \\(\\tan\\theta\\)?", "options": {"A": "4", "B": "2", "C": "1", "D": "0.5"}, "answer": "A"},
+            {"question_number": 12, "question": "A man moves in an open field such that after moving 10 m in a straight line he takes a sharp turn of 60° to his left. The displacement from the start to the 8th turn will be m.", "options": {"A": "12", "B": "15", "C": "17.32", "D": "14.14"}, "answer": "C"},
+            {"question_number": 13, "question": "Two bodies are projected with the same velocity 'u' but at different angles \\(\\alpha\\) and \\(\\beta\\) with respect to the horizontal. If \\(\\alpha + \\beta = 90°\\), the ratio of the ranges of body 1 and body 2 is...", "options": {"A": "4:1", "B": "2:1", "C": "1:2", "D": "1:1"}, "answer": "D"},
+            {"question_number": 14, "question": "An object moves in a circular path with constant speed in a horizontal plane with its center at the origin. When the object is at \\(x = +2~m\\), its velocity is \\(– 4\\hat{j}~m/s\\). The velocity (v) and acceleration (a) of the object at \\(x = -2~m\\) will be respectively.", "options": {"A": "\\(v=4\\hat{i}~m/s, a=8\\hat{j}~m/s^2\\)", "B": "\\(v=4\\hat{j}~m/s, a=8\\hat{i}~m/s^2\\)", "C": "\\(v=-4\\hat{j}~m/s, a=8\\hat{i}~m/s^2\\)", "D": "\\(v=-4\\hat{i}~m/s, a=-8\\hat{j}~m/s^2\\)"}, "answer": "B"},
+            {"question_number": 15, "question": "A car moves on a circular path of radius 600 m such that the magnitudes of its tangential acceleration and centripetal acceleration are equal. If the car starts with an initial speed of 54 km/hr, the time taken to complete the first quarter of the revolution is \\(t(1-e^{-\\pi/2})\\) seconds. The value of t will be.", "options": {"A": "20", "B": "40", "C": "10", "D": "15"}, "answer": "B"},
+            {"question_number": 16, "question": "A stone is tied to the end of a string of length 180 cm and is rotated in a horizontal circle at 28 revolutions per minute. The magnitude of the acceleration of the stone is \\(\\frac{1936}{x}ms^{-2}\\). The value of x is .........", "options": {"A": "124", "B": "123", "C": "125", "D": "122"}, "answer": "C"},
+            {"question_number": 17, "question": "A swimmer's speed in still water is \\(4~km~h^{-1}\\). If the swimmer makes strokes perpendicular to the flow of a 1 km wide river, he reaches the opposite bank 750 m downstream from the perpendicular point. The speed of the river water is \\(kmh^{-1}\\).", "options": {"A": "3", "B": "2", "C": "1", "D": "30"}, "answer": "A"},
+            {"question_number": 18, "question": "An object moves in a circle of radius 10 m at a constant speed. The object completes one revolution in 4 sec. The displacement of the object from its initial position at the end of the third second (in meters) is ... .", "options": {"A": "30", "B": "\\(15 \\pi\\)", "C": "\\(5 \\pi\\)", "D": "\\(10\\sqrt{2}\\)"}, "answer": "D"},
+            {"question_number": 19, "question": "A child is standing on the edge of a cliff 10 m above the ground and throws a stone horizontally with an initial speed of \\(ms^{-1}\\). Neglecting air resistance, at what velocity (in m/sec) will the stone hit the ground? (Given \\(g=10~ms^{-2}\\))", "options": {"A": "20", "B": "15", "C": "30", "D": "25"}, "answer": "B"},
+            {"question_number": 20, "question": "A particle moves along a circular path at a constant speed. When the particle makes an angle of 90°, the ratio of its instantaneous velocity to its average velocity is \\(\\pi:x\\sqrt{2}\\). The value of x is ....", "options": {"A": "2", "B": "5", "C": "1", "D": "7"}, "answer": "A"},
+            {"question_number": 21, "question": "Two statements are given below. One is statement A and the other is reason R. Statement A: The range of a projectile is maximum when it is projected at an angle of 45°. Reason R: For maximum range, the value of \\(\\sin 2\\theta\\) is one. Based on the truth of the above statements, choose the correct answer from the options below.", "options": {"A": "Both A and R are true but R is not the correct explanation of A.", "B": "Both A and R are true and R is the correct explanation of A.", "C": "A is true but R is false.", "D": "A is false but R is true."}, "answer": "B"},
+            {"question_number": 22, "question": "The path of a projectile projected from the ground is represented by \\(y=x-\\frac{x^2}{20}\\), where x and y are measured in meters. The maximum height attained by the projectile is ...... m.", "options": {"A": "5", "B": "\\(10\\sqrt{2}\\)", "C": "200", "D": "10"}, "answer": "A"},
+            {"question_number": 23, "question": "The range of a projectile projected at an angle of 15° with the horizontal is 50 m. If this body is projected with the same velocity at an angle of 45° with the horizontal, its range will be m.", "options": {"A": "50", "B": "\\(50\\sqrt{2}\\)", "C": "100", "D": "\\(100\\sqrt{2}\\)"}, "answer": "C"},
+            {"question_number": 24, "question": "Two projectiles are projected with the same speed at angles of 30° and 60° with the horizontal. The ratio of the maximum heights attained by them respectively is.", "options": {"A": "\\(2:\\sqrt{3}\\)", "B": "\\(\\sqrt{3}:1\\)", "C": "1:3", "D": "\\(1:\\sqrt{3}\\)"}, "answer": "C"},
+            {"question_number": 25, "question": "A ball rolls off the top of a staircase with a horizontal velocity u. The steps are 0.1 m high and 0.1 m wide. The minimum velocity of the ball to just hit the 5th step is \\(\\sqrt{x}ms^{-1}\\) where \\(x=\\) [\\(g=10~m/s^2\\) ].", "options": {"A": "1", "B": "2", "C": "3", "D": "4"}, "answer": "B"},
+            {"question_number": 26, "question": "A particle moving on a circle of radius R at a uniform speed takes a time T to complete one revolution. If this particle is projected with the same speed at an angle \\(\\phi\\) to the horizontal, the maximum height it attains is 4R. Then the angle of projection \\(\\phi\\) is equal to.", "options": {"A": "\\(\\sin^{-1}[\\frac{2gT^2}{\\pi^2R}]^{\\frac{1}{2}}\\)", "B": "\\(\\sin^{-1}[\\frac{\\pi^2R}{2gT^2}]^{\\frac{1}{2}}\\)", "C": "\\(\\cos^{-1}[\\frac{2gT^2}{\\pi^2R}]^{\\frac{1}{2}}\\)", "D": "\\(\\cos^{-1}[\\frac{\\pi R}{2gT^2}]^{\\frac{1}{2}}\\)"}, "answer": "A"},
+            {"question_number": 27, "question": "The maximum height of a projectile at a certain place is 64 m. If the initial velocity is halved, the new maximum height of the projectile will be ...m.", "options": {"A": "11", "B": "14", "C": "15", "D": "16"}, "answer": "D"},
+            {"question_number": 28, "question": "The angle of projection of a projectile having the same range and maximum height is .... .", "options": {"A": "\\(\\tan^{-1}(2)\\)", "B": "\\(\\tan^{-1}(4)\\)", "C": "\\(\\tan^{-1}(\\frac{1}{4})\\)", "D": "\\(\\tan^{-1}(\\frac{1}{2})\\)"}, "answer": "B"},
+            {"question_number": 29, "question": "If the time of flight of a bullet with a horizontal range R is T, what is the angle of projection with the horizontal?", "options": {"A": "\\(\\tan^{-1}(\\frac{gT^2}{2R})\\)", "B": "\\(\\tan^{-1}(\\frac{2R^2}{gT})\\)", "C": "\\(\\tan^{-1}(\\frac{2R}{g^2T})\\)", "D": "\\(\\tan^{-1}(\\frac{2R}{gT})\\)"}, "answer": "A"},
+            {"question_number": 30, "question": "The equation of a projectile is \\(y=ax-bx^2\\). What will be its horizontal range?", "options": {"A": "\\(\\frac{a}{b}\\)", "B": "\\(\\frac{b}{a}\\)", "C": "\\(a+b\\)", "D": "\\(b-a\\)"}, "answer": "A"},
+            {"question_number": 31, "question": "Two paper screens A and B are separated by a distance of 100 m. A bullet passes through points P and Q in A and B respectively, where Q is 10 cm below P. If the bullet is moving horizontally at the time of hitting A, its velocity at the time of passing through A will be m/s.", "options": {"A": "100", "B": "200", "C": "600", "D": "700"}, "answer": "D"},
+            {"question_number": 32, "question": "A car moves on a circular path of radius \\(R_1\\) with a constant speed. Another car moves on a circular path of radius \\(R_2\\) with a constant speed. If they both take the same time to complete one round, what is the ratio of their angular speed and linear speed respectively?", "options": {"A": "\\(\\sqrt{\\frac{R_1}{R_2}},\\frac{R_1}{R_2}\\)", "B": "1,1", "C": "\\(1, \\frac{R_1}{R_2}\\)", "D": "\\(\\frac{R_1}{R_2}, 1\\)"}, "answer": "C"},
+            {"question_number": 33, "question": "A body of mass m moves on a circular path of radius R with a constant speed. A constant force F acts on it. What is the kinetic energy of the body?", "options": {"A": "\\(\\frac{1}{2}FR\\)", "B": "FR", "C": "2FR", "D": "\\(\\frac{1}{4}FR\\)"}, "answer": "A"},
+            {"question_number": 34, "question": "The angular speed of the Earth about its own axis is rad/s?", "options": {"A": "\\(\\frac{\\pi}{43200}\\)", "B": "\\(\\frac{\\pi}{3600}\\)", "C": "\\(\\frac{\\pi}{86400}\\)", "D": "\\(\\frac{\\pi}{1800}\\)"}, "answer": "A"},
+            {"question_number": 35, "question": "A particle moves on a circular path of radius 25 m at a constant angular speed of 12 rev/min. The angular acceleration of the particle is \\(rad/s^2\\).", "options": {"A": "\\(2\\pi^2\\)", "B": "\\(4\\pi^2\\)", "C": "\\(\\pi^2\\)", "D": "0"}, "answer": "D"},
+            {"question_number": 36, "question": "If \\(\\phi\\) is the angle between the velocity and acceleration of a body moving on a circular path whose speed is decreasing, then,", "options": {"A": "\\(\\theta=90°\\)", "B": "\\(0°<\\theta<90°\\)", "C": "\\(90°<\\theta<180°\\)", "D": "\\(0°\\le\\theta\\le180°\\)"}, "answer": "C"},
+            {"question_number": 37, "question": "A body is projected from the ground with a speed u at an angle \\(\\theta\\) with the horizontal. What is the radius of curvature of its path at the maximum height from the ground?", "options": {"A": "\\(\\frac{u^2\\sin 2\\theta}{g}\\)", "B": "\\(\\frac{u^2\\cos^2\\theta}{g}\\)", "C": "\\(\\frac{u^2\\sin^2\\theta}{g}\\)", "D": "\\(\\frac{u^2\\sin^2\\theta}{2g}\\)"}, "answer": "B"},
+            {"question_number": 38, "question": "A ball is projected from the ground at an angle of 45° with the horizontal. It reaches the top of a pole at a distance \\(d_1\\) from the origin and falls to the ground at a distance \\(d_2\\) from the pole. What is the height of the pole?", "options": {"A": "\\(2\\sqrt{d_1d_2}\\)", "B": "\\(\\frac{d_1+d_2}{4}\\)", "C": "\\(\\frac{2d_1d_2}{d_1+d_2}\\)", "D": "\\(\\frac{d_1d_2}{d_1+d_2}\\)"}, "answer": "D"},
+            {"question_number": 39, "question": "A particle is projected with a speed u at an angle \\(\\theta\\) with the horizontal. If it is at the same height from the ground at times \\(t_1\\) and \\(t_2\\), find its average velocity between \\(t_1\\) and \\(t_2\\).", "options": {"A": "Zero", "B": "\\(u \\sin\\theta\\)", "C": "\\(u \\cos\\theta\\)", "D": "\\(\\frac{1}{2}[u \\cos\\theta]\\)"}, "answer": "C"},
+            {"question_number": 40, "question": "A particle moves along a curved path with a uniform speed v. It moves between points A and B which make an angle of 60° with the center of the circle. The change in magnitude of velocity and the magnitude of change in velocity during the motion from A to B will be respectively.", "options": {"A": "Zero, Zero", "B": "v,0", "C": "0, v", "D": "2v,v"}, "answer": "B"},
+            {"question_number": 41, "question": "A particle moves in a circular path in the xy-plane from its origin. If at some time the position of the particle can be represented by \\(\\frac{1}{\\sqrt{2}}(\\hat{i}+\\hat{j})\\), what will be the velocity of the particle?", "options": {"A": "\\(\\frac{1}{\\sqrt{2}}(\\hat{i}-\\hat{j})\\)", "B": "\\(\\frac{1}{\\sqrt{2}}(\\hat{j}-\\hat{i})\\)", "C": "\\(\\frac{1}{\\sqrt{2}}(\\hat{i}+\\hat{j})\\)", "D": "(a) or (b)"}, "answer": "D"},
+            {"question_number": 42, "question": "What will be the path of a moving body if a constant force is applied to it in a direction different from its initial motion? (e.g., ignoring parallel and anti-parallel directions)?", "options": {"A": "Straight line", "B": "Parabolic", "C": "Curved", "D": "Elliptical"}, "answer": "B"},
+            {"question_number": 43, "question": "Two stones are thrown upwards from the ground with the same speed u at different angles. So that both have the same horizontal range. If the heights attained by the stones are \\(h_1\\) and \\(h_2\\), what will be \\(h_1+h_2\\)?", "options": {"A": "\\(\\frac{u^2}{g}\\)", "B": "\\(\\frac{u^2}{2g}\\)", "C": "\\(\\frac{u^2}{3g}\\)", "D": "\\(\\frac{u^2}{4g}\\)"}, "answer": "B"},
+            {"question_number": 44, "question": "Check the option for curved motion from the following statements. A. In uniform circular motion \\(\\vec{\\omega}\\), \\(\\vec{v}\\) and \\(\\vec{a}\\) are always perpendicular to each other. B. In non-uniform circular motion \\(\\omega\\), \\(\\vec{v}\\) and \\(\\vec{a}\\) are always perpendicular to each other.", "options": {"A": "Both A and B are true", "B": "Both A and B are false", "C": "A is true but B is false", "D": "A is false but B is true"}, "answer": "C"},
+            {"question_number": 45, "question": "A body is projected horizontally from the ground with a speed u at an angle \\(\\phi\\). What will be the average speed of the projectile while passing through the same points?", "options": {"A": "\\(u \\cos\\theta\\)", "B": "\\(u \\sin\\theta\\)", "C": "\\(u \\cot\\theta\\)", "D": "\\(u \\tan\\theta\\)"}, "answer": "A"},
+            {"question_number": 46, "question": "Which of the following statements is not true for the motion of a projectile?", "options": {"A": "The time of flight of a projectile is proportional to the speed at a given angle of projection.", "B": "The horizontal range of a projectile is proportional to the square root of the speed of the projectile.", "C": "For a given motion of a projectile, the maximum range of the angle of projection is 45°.", "D": "At maximum height, the acceleration due to gravity is perpendicular to the velocity of the body."}, "answer": "B"},
+            {"question_number": 47, "question": "Motorcar A moves east at a speed of 10 m/s and motorcar B moves north at a speed of 20 m/s, then the velocity of motor A relative to B (approximately) will be m/s.", "options": {"A": "30", "B": "10", "C": "22", "D": "42"}, "answer": "C"},
+            {"question_number": 48, "question": "A body is projected with a speed of \\(40~ms^{-1}\\) at an angle \\(\\theta\\) with the horizontal. The projectile is at the same height during 1 s and 3 s. At what angle was the projectile projected?", "options": {"A": "\\(\\tan^{-1}(\\frac{1}{\\sqrt{2}})\\)", "B": "\\(\\tan^{-1}(\\frac{1}{\\sqrt{3}})\\)", "C": "\\(\\tan^{-1}(\\sqrt{3})\\)", "D": "\\(\\tan^{-1}(\\sqrt{2})\\)"}, "answer": "B"},
+            {"question_number": 49, "question": "A particle moves on a circular path. At a certain time its acceleration and momentum vectors are \\(\\vec{a}=2i+3j\\) and \\(\\vec{p}=6i+4jkgm/s\\) respectively. Then the motion of the particle is", "options": {"A": "Uniform circular motion", "B": "Circular motion with tangential acceleration", "C": "Circular motion with tangential", "D": "Cannot be said for a and p."}, "answer": "D"},
+            {"question_number": 50, "question": "A man can throw a ball to a maximum vertical height of 136 m. To what maximum horizontal distance (in m) can he throw the same ball?", "options": {"A": "192", "B": "136", "C": "272", "D": "68"}, "answer": "C"},
+            {"question_number": 51, "question": "A stone is thrown at an angle of 30° to the horizontal. The ratio of the kinetic energy of the stone at the point of projection to its kinetic energy at the maximum height is", "options": {"A": "1:2", "B": "1:4", "C": "4:1", "D": "4:3"}, "answer": "D"},
+            {"question_number": 52, "question": "The speed of a projectile fired from the earth is u. The projectile's speed at the highest point of its motion is \\(\\frac{\\sqrt{3}}{2}u\\). The time during the total motion of the projectile is.", "options": {"A": "\\(\\frac{u}{2g}\\)", "B": "\\(\\frac{u}{g}\\)", "C": "\\(\\frac{2u}{g}\\)", "D": "\\(\\frac{\\sqrt{3}u}{g}\\)"}, "answer": "B"},
+            {"question_number": 53, "question": "A stone of mass 1 kg is tied to a massless string of length 1 m. If the string can withstand a maximum tension of 400 N, the maximum linear velocity with which the stone can be rotated in a horizontal plane without breaking the string will be \\(ms^{-1}\\).", "options": {"A": "20", "B": "40", "C": "400", "D": "10"}, "answer": "A"},
+            {"question_number": 54, "question": "Two bodies are projected from the ground with the same speed of \\(40~ms^{-1}\\) but at different angles with respect to the horizontal. The same range is obtained for these bodies. If one body is projected at an angle of 60° with respect to the horizontal, the sum of the maximum heights attained by both projectiles will be . . m. (Given \\(g=10~ms^{-2}\\))", "options": {"A": "78", "B": "77", "C": "80", "D": "79"}, "answer": "C"},
+            {"question_number": 55, "question": "A cricket ball is thrown by a player at a speed of 20 m/s at an angle of 30° with the horizontal. The maximum height attained by the ball during its motion is. m. (\\(g=10~m/s^2\\))", "options": {"A": "5", "B": "10", "C": "20", "D": "25"}, "answer": "A"},
+            {"question_number": 56, "question": "Two spheres A and B are thrown with initial velocities of 40 m/s and 60 m/s at angles of 30° and 60° with respect to the horizontal. The ratio of their ranges is. (\\(g=10~m/s^2\\))", "options": {"A": "\\(\\sqrt{3}:2\\)", "B": "\\(2:\\sqrt{3}\\)", "C": "1:1", "D": "4:9"}, "answer": "D"},
+            {"question_number": 57, "question": "A particle projected at an angle of 30° from the ground is found to be at the same height at 3 seconds and 5 seconds during its journey after projection. The speed of the particle at the time of projection is \\(ms^{-1}\\). (\\(g=10~ms^{-2}\\) .)", "options": {"A": "70", "B": "80", "C": "60", "D": "50"}, "answer": "B"},
+            {"question_number": 58, "question": "A projectile is projected with an initial velocity of \\(40~ms^{-1}\\) at 30° with the horizontal. The velocity of the projectile for \\(t=2s\\) from the start will be. (\\(g=10m/s^2\\))", "options": {"A": "\\(20\\sqrt{3}ms^{-1}\\)", "B": "\\(40\\sqrt{3}ms^{-1}\\)", "C": "\\(20~ms^{-1}\\)", "D": "Zero"}, "answer": "A"},
+            {"question_number": 59, "question": "The angular acceleration of an object moving on the circumference of a circle is.......", "options": {"A": "On the axis of rotation", "B": "In the direction away from the center on its radius", "C": "In the direction towards the center on its radius", "D": "In the direction of the tangent to its position"}, "answer": "A"},
+            {"question_number": 60, "question": "A bullet is fired from a gun at a speed of \\(280~ms^{-1}\\) at an angle of 30° above the horizontal. The maximum height attained by the bullet is m. (\\(g=9.8~ms^{-2}, \\sin 30°=0.5\\))", "options": {"A": "3000", "B": "2800", "C": "2000", "D": "1000"}, "answer": "D"},
+            {"question_number": 61, "question": "A stone of mass 900 g is tied to a string and is rotated in a vertical circle of radius 1 m at 10 rpm. The tension in the string when the stone is at its lowest position will be. (if \\(\\pi^2=9.8\\) and \\(g=9.8m/s^2\\): .)", "options": {"A": "97 N", "B": "9.8 N", "C": "8.82 N", "D": "17.8 N"}, "answer": "B"},
+            {"question_number": 62, "question": "A particle moves on a circle of radius 50 cm such that at any instant (time) the perpendicular and tangential components of its acceleration are equal. If its speed at \\(t=0\\) is 4 m/s, the time taken to complete the first revolution is \\(\\frac{1}{\\alpha}[1-e^{-2\\pi}]\\) S, then \\(\\alpha=\\)", "options": {"A": "8", "B": "5", "C": "98", "D": "45"}, "answer": "A"},
+            {"question_number": 63, "question": "Two projectiles A and B are thrown from the top of a 400 m high tower at angles of 45° and 60° respectively with the vertical direction. If their ranges are the same, the ratio of their projection speeds \\(v_A:v_B\\) will be. [ \\(g=10~ms^{-2}\\)]", "options": {"A": "\\(1:\\sqrt{3}\\)", "B": "\\(\\sqrt{2}:1\\)", "C": "1:2", "D": "\\(1:\\sqrt{2}\\)"}, "answer": "A"},
+            {"question_number": 64, "question": "A ball of mass 0.5 kg is tied to a string of length 50 cm. The ball is rotated in a horizontal circular path about a vertical axis. The maximum tension capacity of the string is 400 N. The maximum possible value of the angular velocity of the ball in radians/second is.", "options": {"A": "1600", "B": "40", "C": "1000", "D": "20"}, "answer": "B"},
+            {"question_number": 65, "question": "The coordinates of a particle moving in the x-y plane can be given as follows. \\(x=2+4t\\), \\(y=3t+8t^2\\). The motion of the particle will be .....", "options": {"A": "Non-uniform accelerated motion", "B": "Uniform accelerated motion with velocity in a straight line", "C": "Uniform velocity in a straight line", "D": "Uniform accelerated motion with velocity in a parabolic direction"}, "answer": "D"},
+            {"question_number": 66, "question": "A person with a monkey on his shoulder cycles on a smooth circular road of radius 9 m and completes 120 revolutions in 3 minutes. The magnitude of the centripetal acceleration for the monkey will be . . . . . (in \\(m/s^2\\)).", "options": {"A": "Zero", "B": "\\(16\\pi^2 ms^{-2}\\)", "C": "\\(4\\pi^2 ms^{-2}\\)", "D": "\\(57600\\pi^2 ms^{-2}\\)"}, "answer": "B"},
+            {"question_number": 67, "question": "In a clock, the lengths of the second hand and the minute hand are 75 cm and 60 cm respectively. In a span of 30 minutes, the tip of the second hand travels a distance of æ more than the tip of the minute hand. The value of æ in meters is approximately. .. (Take \\(\\pi\\) = 3.14)", "options": {"A": "220.0", "B": "140.5", "C": "139.4", "D": "118.9"}, "answer": "C"},
+            {"question_number": 68, "question": "A body of mass M is thrown horizontally with a velocity v from the top of a tower of height H and falls to the ground at a distance of 100 m from the bottom of the tower. A body of mass 2M is thrown with a velocity of \\(\\frac{v}{2}\\) from the top of a tower of height 4H. It will fall to the ground at a distance of m.", "options": {"A": "100", "B": "199", "C": "198", "D": "197"}, "answer": "A"},
+            {"question_number": 69, "question": "A particle moving with uniform speed in a circular path maintains .....", "options": {"A": "Constant acceleration", "B": "Constant velocity but varying acceleration", "C": "Varying velocity but varying acceleration", "D": "Constant velocity"}, "answer": "C"},
+            {"question_number": 70, "question": "A pendulum is rotated in a horizontal plane with an initial speed of w rpm. The tension in the string is T. If the speed is made 2w keeping the radius the same, the tension in the string will be. . . . .", "options": {"A": "4T", "B": "\\(\\frac{T}{4}\\)", "C": "\\(\\sqrt{2}T\\)", "D": "T"}, "answer": "A"}
+        ];
+
+        // --- QUIZ LOGIC ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const elements = {
+                questionText: document.getElementById('question-text'),
+                optionsContainer: document.getElementById('options-container'),
+                questionCounter: document.getElementById('question-counter'),
+                scoreCounter: document.getElementById('score-counter'),
+                nextBtn: document.getElementById('next-btn'),
+                prevBtn: document.getElementById('prev-btn'),
+                quizContainer: document.getElementById('quiz-container'),
+                resultsContainer: document.getElementById('results-container'),
+                finalScore: document.getElementById('final-score'),
+                restartBtn: document.getElementById('restart-btn'),
+                languageToggle: document.getElementById('language-toggle'),
+                quizTitle: document.getElementById('quiz-title'),
+                resultsTitle: document.getElementById('results-title'),
+                resultsSubtitle: document.getElementById('results-subtitle')
+            };
+
+            let currentQuestionIndex = 0;
+            let score = 0;
+            let userAnswers = new Array(quizDataGu.length).fill(null);
+            let currentLanguage = 'gu';
+
+            function loadQuestion(index) {
+                const quizData = currentLanguage === 'gu' ? quizDataGu : quizDataEn;
+                const langUi = uiText[currentLanguage];
+                
+                elements.optionsContainer.innerHTML = '';
+
+                const questionData = quizData[index];
+                elements.questionText.innerHTML = questionData.question;
+                elements.questionCounter.textContent = `${langUi.question} ${index + 1} / ${quizData.length}`;
+
+                for (const [key, value] of Object.entries(questionData.options)) {
+                    const button = document.createElement('button');
+                    button.className = 'quiz-option w-full py-3 px-4 rounded-lg text-left';
+                    button.innerHTML = `<span class="font-bold mr-2">${key}.</span> ${value}`;
+                    button.dataset.option = key;
+                    button.addEventListener('click', () => selectAnswer(key, button));
+                    elements.optionsContainer.appendChild(button);
+                }
+                
+                updateUiText();
+                updateButtonStates();
+                restoreAnswerState();
+                
+                if (window.MathJax) {
+                    MathJax.typesetPromise([elements.questionText, elements.optionsContainer]).catch((err) => console.log('MathJax error: ', err));
+                }
+            }
+            
+            function selectAnswer(selectedOption, button) {
+                if (userAnswers[currentQuestionIndex] !== null) return;
+                
+                userAnswers[currentQuestionIndex] = selectedOption;
+                const correctAnswer = (currentLanguage === 'gu' ? quizDataGu : quizDataEn)[currentQuestionIndex].answer;
+
+                const optionButtons = elements.optionsContainer.querySelectorAll('.quiz-option');
+                optionButtons.forEach(btn => btn.disabled = true);
+
+                if (selectedOption === correctAnswer) {
+                    score++;
+                    button.classList.add('correct');
+                } else {
+                    button.classList.add('incorrect');
+                    const correctButton = elements.optionsContainer.querySelector(`[data-option="${correctAnswer}"]`);
+                    if(correctButton) correctButton.classList.add('correct');
+                }
+                
+                updateScore();
+            }
+            
+            function restoreAnswerState() {
+                const userAnswer = userAnswers[currentQuestionIndex];
+                if (userAnswer === null) return;
+
+                const optionButtons = elements.optionsContainer.querySelectorAll('.quiz-option');
+                const correctAnswer = (currentLanguage === 'gu' ? quizDataGu : quizDataEn)[currentQuestionIndex].answer;
+
+                optionButtons.forEach(btn => {
+                    btn.disabled = true;
+                    const optionKey = btn.dataset.option;
+                    if (optionKey === correctAnswer) {
+                        btn.classList.add('correct');
+                    } else if (optionKey === userAnswer && userAnswer !== correctAnswer) {
+                        btn.classList.add('incorrect');
+                    }
+                });
+            }
+
+            function updateScore() {
+                elements.scoreCounter.textContent = `${uiText[currentLanguage].score}: ${score}`;
+            }
+
+            function updateUiText() {
+                const langUi = uiText[currentLanguage];
+                elements.quizTitle.textContent = langUi.quizTitle;
+                elements.scoreCounter.textContent = `${langUi.score}: ${score}`;
+                elements.prevBtn.textContent = langUi.prev;
+                elements.resultsTitle.textContent = langUi.resultsTitle;
+                elements.resultsSubtitle.textContent = langUi.resultsSubtitle;
+                elements.restartBtn.textContent = langUi.restart;
+            }
+            
+            function updateButtonStates() {
+                elements.prevBtn.disabled = currentQuestionIndex === 0;
+                if (currentQuestionIndex === quizDataGu.length - 1) {
+                    elements.nextBtn.textContent = uiText[currentLanguage].submit;
+                } else {
+                    elements.nextBtn.textContent = uiText[currentLanguage].next;
+                }
+            }
+
+            function showResults() {
+                elements.quizContainer.classList.add('hidden');
+                elements.resultsContainer.classList.remove('hidden');
+                elements.finalScore.textContent = `${score} / ${quizDataGu.length}`;
+            }
+
+            function restartQuiz() {
+                currentQuestionIndex = 0;
+                score = 0;
+                userAnswers.fill(null);
+                elements.resultsContainer.classList.add('hidden');
+                elements.quizContainer.classList.remove('hidden');
+                loadQuestion(currentQuestionIndex);
+            }
+
+            function animatePhysicsElements() {
+                const particles = document.querySelectorAll('.particle');
+                particles.forEach(particle => {
+                    const duration = 3 + Math.random() * 4;
+                    const delay = Math.random() * 2;
+                    
+                    particle.style.animation = `
+                        float ${duration}s ease-in-out ${delay}s infinite alternate
+                    `;
+                });
+                
+                const vectors = document.querySelectorAll('.vector');
+                vectors.forEach(vector => {
+                    const duration = 5 + Math.random() * 5;
+                    const delay = Math.random() * 3;
+                    
+                    vector.style.animation = `
+                        pulse ${duration}s ease-in-out ${delay}s infinite alternate
+                    `;
+                });
+            }
+
+            elements.nextBtn.addEventListener('click', () => {
+                if (currentQuestionIndex < quizDataGu.length - 1) {
+                    currentQuestionIndex++;
+                    loadQuestion(currentQuestionIndex);
+                } else {
+                    showResults();
+                }
+            });
+
+            elements.prevBtn.addEventListener('click', () => {
+                if (currentQuestionIndex > 0) {
+                    currentQuestionIndex--;
+                    loadQuestion(currentQuestionIndex);
+                }
+            });
+
+            elements.restartBtn.addEventListener('click', restartQuiz);
+
+            elements.languageToggle.addEventListener('change', (e) => {
+                currentLanguage = e.target.checked ? 'en' : 'gu';
+                loadQuestion(currentQuestionIndex);
+            });
+
+            loadQuestion(currentQuestionIndex);
+            animatePhysicsElements();
+        });
+    </script>
+</body>
+</html>
